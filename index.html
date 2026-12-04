@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wave Motion Simulator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh}
+.page{display:none;min-height:100vh}.page.active{display:flex;flex-direction:column}
+#cover{justify-content:center;align-items:center;text-align:center;padding:2em}
+#cover h1{font-size:clamp(1.8em,5vw,3em);margin-bottom:.3em;background:linear-gradient(135deg,#58a6ff,#bc8cff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#8b949e;font-size:1.05em;margin-bottom:2.2em;max-width:550px}
+.cards{display:flex;gap:1.5em;flex-wrap:wrap;justify-content:center}
+.card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:2em 1.6em;width:270px;cursor:pointer;transition:.3s;text-align:center}
+.card:hover{border-color:#58a6ff;transform:translateY(-4px);box-shadow:0 8px 28px rgba(88,166,255,.18)}
+.card .em{font-size:2.8em;margin-bottom:.4em}.card h2{font-size:1.15em;margin-bottom:.4em}.card p{color:#8b949e;font-size:.83em;line-height:1.55}
+.sp{padding:1em}.sh{display:flex;align-items:center;gap:.8em;margin-bottom:.7em;flex-wrap:wrap}
+.sh h2{flex:1;font-size:clamp(1em,3vw,1.35em);white-space:nowrap}
+.bb{background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:.4em .9em;border-radius:6px;cursor:pointer;font-size:.84em;transition:.15s;white-space:nowrap}
+.bb:hover{background:#30363d}
+.ctrls{display:flex;gap:.55em;flex-wrap:wrap;margin-bottom:.7em;align-items:stretch}
+.cb{background:#161b22;border:1px solid #21262d;border-radius:8px;padding:.55em .8em}
+.cb label{display:block;font-size:.62em;color:#8b949e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.25em}
+.br{display:flex;gap:3px}
+.b{background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:.32em .65em;border-radius:5px;cursor:pointer;font-size:.8em;transition:.15s;white-space:nowrap}
+.b:hover{background:#30363d}.b.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.b.mn{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.b.go{background:#238636;border-color:#238636;color:#fff;font-weight:700}.b.go:hover{background:#2ea043}
+.b.rs{background:#da3633;border-color:#da3633;color:#fff}.b.rs:hover{background:#f85149}
+canvas{display:block;width:100%;border-radius:10px;background:#0d1117;border:1px solid #21262d}
+.ib{margin-top:.7em;padding:.75em 1em;background:#161b22;border:1px solid #21262d;border-radius:8px;font-size:.8em;color:#8b949e;line-height:1.65}
+.ib strong{color:#e6edf3}.hl{color:#ffa657;font-weight:600}
+.drag-hint{color:#a78bfa}
+</style>
+</head>
+<body>
+
+<div id="cover" class="page active">
+<h1>🌊 Wave Motion Simulator</h1>
+<p class="sub">Explore how energy propagates through waves while individual particles remain in place</p>
+<div class="cards">
+<div class="card" onclick="go('trans')"><div class="em">〰️</div><h2>Transverse Wave</h2><p>Particles oscillate perpendicular to the wave direction. Explore pulse, vibration & manual drag with fixed, loose, or endless ends.</p></div>
+<div class="card" onclick="go('long')"><div class="em">🔊</div><h2>Longitudinal Wave</h2><p>Particles oscillate parallel to the wave direction. See compression and rarefaction in a spring model.</p></div>
+</div>
+</div>
+
+<div id="trans" class="page sp">
+<div class="sh"><button class="bb" onclick="go('cover')">← Back</button><h2>Transverse Wave Simulation</h2></div>
+<div class="ctrls">
+<div class="cb"><label>Source Type</label><div class="br"><button class="b on" id="tp" onclick="tSrc('p')">Pulse</button><button class="b" id="tv" onclick="tSrc('v')">Vibration</button><button class="b" id="tm" onclick="tSrc('m')">✋ Manual</button></div></div>
+<div class="cb"><label>Right End</label><div class="br"><button class="b on" id="tf" onclick="tEn('f')">Fixed</button><button class="b" id="tl" onclick="tEn('l')">Loose</button><button class="b" id="ti" onclick="tEn('i')">Endless</button></div></div>
+<div class="cb"><label>Action</label><div class="br"><button class="b go" id="tGoBtn" onclick="tGo()">▶ Start</button><button class="b rs" onclick="tRs()">↺ Reset</button></div></div>
+</div>
+<canvas id="tc" height="440"></canvas>
+<div class="ib"><strong>Key Observation:</strong> Each coloured dot only moves <strong>up ↕ and down</strong> along its dashed guide — never sideways. This proves <span class="hl">energy</span> is transmitted through the wave, but <span class="hl">matter does not travel</span> with it. The <span style="color:#ffd633">yellow arrows</span> show instantaneous energy-flow direction.<br><span class="drag-hint">✋ <strong>Manual Mode:</strong> Select "Manual" then click &amp; drag anywhere on the canvas to create your own waves!</span></div>
+</div>
+
+<div id="long" class="page sp">
+<div class="sh"><button class="bb" onclick="go('cover')">← Back</button><h2>Longitudinal Wave Simulation</h2></div>
+<div class="ctrls">
+<div class="cb"><label>Source Type</label><div class="br"><button class="b on" id="lp" onclick="lSr('p')">Pulse</button><button class="b" id="lv" onclick="lSr('v')">Vibration</button><button class="b" id="lm" onclick="lSr('m')">✋ Manual</button></div></div>
+<div class="cb"><label>Action</label><div class="br"><button class="b go" id="lGoBtn" onclick="lGo()">▶ Start</button><button class="b rs" onclick="lRs()">↺ Reset</button></div></div>
+</div>
+<canvas id="lcc" height="440"></canvas>
+<div class="ib"><strong>Key Observation:</strong> Each coloured dot only oscillates <strong>← left and right →</strong> around its equilibrium position. Where dots cluster together you see <span class="hl">compression</span> (high pressure); where they spread apart you see <span class="hl">rarefaction</span> (low pressure). Energy travels along the spring, but matter stays in place.<br><span class="drag-hint">✋ <strong>Manual Mode:</strong> Select "Manual" then click &amp; drag left/right on the canvas to push the piston yourself!</span></div>
+</div>
+
+<script>
+/* ---- Navigation ---- */
+let aId=null;
+function go(id){cancelAnimationFrame(aId);tR=false;lR=false;tDrag=false;lDrag=false;document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='trans'){fc(TC);tRs()}if(id==='long'){fc(LC);lRs()}}
+function fc(c){c.width=c.clientWidth;c.height=440}
+
+const COL=['#ff4d4d','#ff8c1a','#ffd633','#80ff00','#00e68a','#00ccff','#1a8cff','#7a1aff','#d11aff','#ff1a75','#ff6699','#00ff80','#e6e600','#ff9966','#33cccc'];
+
+/* ============================================================
+   TRANSVERSE WAVE
+   ============================================================ */
+const TC=document.getElementById('tc'),TX=TC.getContext('2d');
+let tST='p',tET='f',tR=false;
+const TN=300,TA=60,TW=.06,TPD=Math.round(2*Math.PI/TW);
+let tY,tP2,tNx,tT;
+let tDrag=false,tDragY=0,tGlow=0;
+
+function tSrc(s){
+    tST=s;
+    document.getElementById('tp').className='b'+(s==='p'?' on':'');
+    document.getElementById('tv').className='b'+(s==='v'?' on':'');
+    document.getElementById('tm').className='b'+(s==='m'?' mn':'');
+    TC.style.cursor=s==='m'?'grab':'default';
+    tDrag=false;
+    if(s==='m'){document.getElementById('tGoBtn').textContent='Auto'}else{document.getElementById('tGoBtn').textContent='▶ Start'}
+}
+function tEn(e){tET=e;document.getElementById('tf').classList.toggle('on',e==='f');document.getElementById('tl').classList.toggle('on',e==='l');document.getElementById('ti').classList.toggle('on',e==='i')}
+function tRs(){cancelAnimationFrame(aId);tR=false;tDrag=false;tY=new Float64Array(TN);tP2=new Float64Array(TN);tNx=new Float64Array(TN);tT=0;fc(TC);tDr()}
+function tGo(){if(tR)return;tR=true;tT=0;tY.fill(0);tP2.fill(0);tNx.fill(0);tLp()}
+function tGoManual(){if(tR)return;tR=true;tT=0;tLp();}
+function tLp(){if(!tR)return;for(let s=0;s<4;s++)tSt();tGlow=(tGlow+.035)%(Math.PI*2);tDr();aId=requestAnimationFrame(tLp)}
+
+function tSt(){
+    tT++;
+    for(let i=1;i<TN-1;i++)tNx[i]=tY[i+1]+tY[i-1]-tP2[i];
+    /* Source boundary */
+    if(tST==='m'){
+        if(tDrag)tNx[0]=tDragY;
+        else tNx[0]=2*tY[1]-tP2[0]; /* free‑like relaxation when released */
+    }else if(tST==='p'){
+        if(tT<=TPD)tNx[0]=TA*Math.sin(TW*tT);else tNx[0]=tY[1];
+    }else{
+        tNx[0]=TA*Math.sin(TW*tT);
+    }
+    /* Right end */
+    if(tET==='f')tNx[TN-1]=0;
+    else if(tET==='l')tNx[TN-1]=2*tY[TN-2]-tP2[TN-1];
+    else tNx[TN-1]=tY[TN-2];
+    const dp=(tST==='v'&&tET!=='i')?.9985:.99995;
+    for(let i=0;i<TN;i++)tNx[i]*=dp;
+    let t=tP2;tP2=tY;tY=tNx;tNx=t;
+}
+
+/* ---- Transverse mouse / touch handlers ---- */
+function tGetMy(){return TC.height*.44}
+function tMousePos(e){const r=TC.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function tStartDrag(px,py){
+    if(tST!=='m')return;
+    tDrag=true;
+    TC.style.cursor='grabbing';
+    const my=tGetMy();
+    tDragY=Math.max(-90,Math.min(90,my-py));
+    if(!tR)tGoManual();
+}
+function tMoveDrag(px,py){
+    if(!tDrag)return;
+    const my=tGetMy();
+    tDragY=Math.max(-90,Math.min(90,my-py));
+}
+function tEndDrag(){
+    if(!tDrag)return;
+    tDrag=false;
+    TC.style.cursor=tST==='m'?'grab':'default';
+}
+
+TC.addEventListener('mousedown',e=>{const p=tMousePos(e);tStartDrag(p.x,p.y);e.preventDefault()});
+TC.addEventListener('mousemove',e=>{const p=tMousePos(e);tMoveDrag(p.x,p.y)});
+window.addEventListener('mouseup',()=>{tEndDrag();lEndDrag()});
+TC.addEventListener('touchstart',e=>{if(tST!=='m')return;e.preventDefault();const t=e.touches[0];const r=TC.getBoundingClientRect();tStartDrag(t.clientX-r.left,t.clientY-r.top)},{passive:false});
+TC.addEventListener('touchmove',e=>{if(!tDrag)return;e.preventDefault();const t=e.touches[0];const r=TC.getBoundingClientRect();tMoveDrag(t.clientX-r.left,t.clientY-r.top)},{passive:false});
+TC.addEventListener('touchend',()=>tEndDrag());
+TC.addEventListener('touchcancel',()=>tEndDrag());
+
+/* ---- Draw transverse ---- */
+function tDr(){
+    const W=TC.width,H=TC.height,c=TX;c.clearRect(0,0,W,H);
+    const my=H*.44,mx=55,dw=W-2*mx;
+    let mxD=0;for(let i=0;i<TN;i++){const a=Math.abs(tY[i]);if(a>mxD)mxD=a}
+    const sc=mxD>110?110/mxD:1;
+
+    /* eq line */
+    c.save();c.strokeStyle='#21262d';c.setLineDash([4,7]);c.lineWidth=1;c.beginPath();c.moveTo(mx,my);c.lineTo(W-mx,my);c.stroke();c.restore();
+
+    /* wave */
+    c.strokeStyle='rgba(200,210,220,.35)';c.lineWidth=2;c.beginPath();
+    for(let i=0;i<TN;i++){const x=mx+i/(TN-1)*dw,y=my-tY[i]*sc;i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+
+    /* right end */
+    if(tET==='f'){
+        c.fillStyle='#484f58';c.fillRect(W-mx,my-95,5,190);c.strokeStyle='#484f58';c.lineWidth=1;
+        for(let h=my-95;h<my+95;h+=11){c.beginPath();c.moveTo(W-mx+5,h);c.lineTo(W-mx+15,h+10);c.stroke()}
+    }else if(tET==='l'){
+        c.strokeStyle='#484f58';c.lineWidth=2;c.beginPath();c.moveTo(W-mx+5,my-95);c.lineTo(W-mx+5,my+95);c.stroke();
+        const ey=my-tY[TN-1]*sc;c.beginPath();c.arc(W-mx,ey,6,0,Math.PI*2);c.strokeStyle='#8b949e';c.lineWidth=2;c.stroke();
+        c.fillStyle='#8b949e';c.font='10px sans-serif';c.textAlign='center';c.fillText('ring on rod',W-mx,my+110);
+    }else{
+        const g=c.createLinearGradient(W-mx-50,0,W-mx+10,0);g.addColorStop(0,'rgba(13,17,23,0)');g.addColorStop(1,'rgba(13,17,23,1)');c.fillStyle=g;c.fillRect(W-mx-50,0,60,H);
+        c.fillStyle='#484f58';c.font='20px serif';c.textAlign='center';c.fillText('∞',W-mx+16,my+6);
+    }
+
+    /* source guide */
+    c.save();c.strokeStyle='rgba(31,111,235,.25)';c.lineWidth=1;c.setLineDash([3,4]);c.beginPath();c.moveTo(mx,my-110);c.lineTo(mx,my+110);c.stroke();c.restore();
+
+    /* source / oscillator dot */
+    const srcY=my-tY[0]*sc;
+    if(tST==='m'){
+        /* glow ring for manual mode */
+        const gp=.5+.35*Math.sin(tGlow);
+        const gr=c.createRadialGradient(mx,srcY,6,mx,srcY,30);
+        gr.addColorStop(0,'rgba(167,139,250,'+(.35*gp)+')');
+        gr.addColorStop(1,'rgba(167,139,250,0)');
+        c.beginPath();c.arc(mx,srcY,30,0,Math.PI*2);c.fillStyle=gr;c.fill();
+
+        c.beginPath();c.arc(mx,srcY,9,0,Math.PI*2);c.fillStyle=tDrag?'#c4b5fd':'#a78bfa';c.fill();c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=2;c.stroke();
+
+        /* drag arrows */
+        if(!tDrag&&tR&&tT<50||!tR){
+            c.strokeStyle='rgba(167,139,250,.6)';c.lineWidth=1.5;
+            const ax=mx,ay1=srcY-18,ay2=srcY+18;
+            c.beginPath();c.moveTo(ax,ay1+4);c.lineTo(ax,ay1);c.lineTo(ax-4,ay1+5);c.moveTo(ax,ay1);c.lineTo(ax+4,ay1+5);c.stroke();
+            c.beginPath();c.moveTo(ax,ay2-4);c.lineTo(ax,ay2);c.lineTo(ax-4,ay2-5);c.moveTo(ax,ay2);c.lineTo(ax+4,ay2-5);c.stroke();
+        }
+        c.fillStyle='#a78bfa';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('✋ drag',mx,my+125);
+    }else{
+        c.beginPath();c.arc(mx,srcY,7,0,Math.PI*2);c.strokeStyle='#58a6ff';c.lineWidth=2;c.stroke();
+        c.fillStyle='#58a6ff';c.font='10px sans-serif';c.textAlign='center';c.fillText('oscillator',mx,my+120);
+    }
+
+    /* Manual mode instruction overlay */
+    if(tST==='m'&&!tR){
+        c.fillStyle='rgba(167,139,250,.7)';c.font='bold 14px sans-serif';c.textAlign='center';
+        c.fillText('↕  Click & drag anywhere to create waves',W/2,H-20);
+    }
+
+    /* coloured particles */
+    const NM=15;
+    for(let m=0;m<NM;m++){
+        const idx=Math.floor((m+1)*TN/(NM+2));
+        const px=mx+idx/(TN-1)*dw,py=my-tY[idx]*sc;
+        c.save();c.strokeStyle=COL[m]+'30';c.lineWidth=1;c.setLineDash([2,5]);c.beginPath();c.moveTo(px,my-110);c.lineTo(px,my+110);c.stroke();c.restore();
+        c.beginPath();c.arc(px,my,3,0,Math.PI*2);c.fillStyle='rgba(255,255,255,.12)';c.fill();
+        c.beginPath();c.arc(px,py,7,0,Math.PI*2);c.fillStyle=COL[m];c.fill();c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=.8;c.stroke();
+        const vel=(tY[idx]-tP2[idx])*sc;
+        if(Math.abs(vel)>1){
+            const al=Math.min(Math.abs(vel)*2.2,24),ad=vel>0?-1:1;
+            c.strokeStyle=COL[m];c.lineWidth=2;c.beginPath();c.moveTo(px+11,py);c.lineTo(px+11,py+ad*al);c.stroke();
+            c.beginPath();c.moveTo(px+11,py+ad*al);c.lineTo(px+8,py+ad*(al-5));c.lineTo(px+14,py+ad*(al-5));c.closePath();c.fillStyle=COL[m];c.fill();
+        }
+    }
+
+    /* energy arrows */
+    const ey=my+140;const NA=10;
+    for(let a=1;a<=NA;a++){
+        const idx=Math.floor(a*TN/(NA+1));if(idx<2||idx>TN-3)continue;
+        const sl=(tY[idx+1]-tY[idx-1])/2,vl=tY[idx]-tP2[idx],pw=-sl*vl;
+        if(Math.abs(pw)<.5)continue;
+        const ax=mx+idx/(TN-1)*dw,len=Math.min(Math.abs(pw)*3.5,30),dir=pw>0?1:-1;
+        c.strokeStyle='rgba(255,210,50,.8)';c.lineWidth=2.5;c.beginPath();c.moveTo(ax-dir*len/2,ey);c.lineTo(ax+dir*len/2,ey);c.stroke();
+        c.beginPath();c.moveTo(ax+dir*len/2,ey);c.lineTo(ax+dir*len/2-dir*7,ey-5);c.lineTo(ax+dir*len/2-dir*7,ey+5);c.closePath();c.fillStyle='rgba(255,210,50,.8)';c.fill();
+    }
+    c.fillStyle='rgba(255,210,50,.55)';c.font='11px sans-serif';c.textAlign='center';c.fillText('⚡ Energy Flow Direction',mx+dw/2,ey+18);
+
+    /* top labels */
+    c.fillStyle='#484f58';c.font='11px sans-serif';c.textAlign='center';c.fillText('Wave propagation direction  →',mx+dw/2,16);
+    const rl=tET==='f'?'Fixed End':tET==='l'?'Free (Loose) End':'Endless (Absorbing)';
+    c.fillText(rl,W-mx,H-10);
+    if(tST!=='m')c.fillText('Source',mx,H-10);
+    c.fillStyle='#8b949e';c.textAlign='left';c.font='12px sans-serif';
+    const ml=tST==='p'?'Pulse':tST==='v'?'Continuous':'Manual Drag';
+    c.fillText('Mode: '+ml+'    t = '+tT,mx,35);
+    if(tST==='v'&&tET!=='i'&&tT>TPD*3){c.fillStyle='#bc8cff';c.font='bold 11px sans-serif';c.textAlign='right';c.fillText('Standing wave forming ↗',W-mx,35);}
+}
+
+/* ============================================================
+   LONGITUDINAL WAVE
+   ============================================================ */
+const LC=document.getElementById('lcc'),LX=LC.getContext('2d');
+let lST='p',lR=false;
+const LN=300,LA=24,LWv=.06,LPD=Math.round(2*Math.PI/LWv);
+let lU,lPv,lNv,lTm;
+let lDrag=false,lDragX=0,lGlow=0;
+
+function lSr(s){
+    lST=s;
+    document.getElementById('lp').className='b'+(s==='p'?' on':'');
+    document.getElementById('lv').className='b'+(s==='v'?' on':'');
+    document.getElementById('lm').className='b'+(s==='m'?' mn':'');
+    LC.style.cursor=s==='m'?'grab':'default';
+    lDrag=false;
+    if(s==='m'){document.getElementById('lGoBtn').textContent='Auto'}else{document.getElementById('lGoBtn').textContent='▶ Start'}
+}
+function lRs(){cancelAnimationFrame(aId);lR=false;lDrag=false;lU=new Float64Array(LN);lPv=new Float64Array(LN);lNv=new Float64Array(LN);lTm=0;fc(LC);lDr()}
+function lGo(){if(lR)return;lR=true;lTm=0;lU.fill(0);lPv.fill(0);lNv.fill(0);lLp()}
+function lGoManual(){if(lR)return;lR=true;lTm=0;lLp();}
+function lLp(){if(!lR)return;for(let s=0;s<4;s++)lStp();lGlow=(lGlow+.035)%(Math.PI*2);lDr();aId=requestAnimationFrame(lLp)}
+
+function lStp(){
+    lTm++;
+    for(let i=1;i<LN-1;i++)lNv[i]=lU[i+1]+lU[i-1]-lPv[i];
+    /* Source boundary */
+    if(lST==='m'){
+        if(lDrag)lNv[0]=lDragX;
+        else lNv[0]=2*lU[1]-lPv[0];
+    }else if(lST==='p'){
+        if(lTm<=LPD)lNv[0]=LA*Math.sin(LWv*lTm);else lNv[0]=lU[1];
+    }else{
+        lNv[0]=LA*Math.sin(LWv*lTm);
+    }
+    lNv[LN-1]=lU[LN-2];
+    for(let i=0;i<LN;i++)lNv[i]*=.9997;
+    let t=lPv;lPv=lU;lU=lNv;lNv=t;
+}
+
+/* ---- Longitudinal mouse / touch handlers ---- */
+function lMousePos(e){const r=LC.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function lStartDrag(px,py){
+    if(lST!=='m')return;
+    lDrag=true;
+    LC.style.cursor='grabbing';
+    const lmx=55;
+    lDragX=Math.max(-36,Math.min(36,(px-lmx)*.6));
+    if(!lR)lGoManual();
+}
+function lMoveDrag(px,py){
+    if(!lDrag)return;
+    const lmx=55;
+    lDragX=Math.max(-36,Math.min(36,(px-lmx)*.6));
+}
+function lEndDrag(){
+    if(!lDrag)return;
+    lDrag=false;
+    LC.style.cursor=lST==='m'?'grab':'default';
+}
+
+LC.addEventListener('mousedown',e=>{const p=lMousePos(e);lStartDrag(p.x,p.y);e.preventDefault()});
+LC.addEventListener('mousemove',e=>{const p=lMousePos(e);lMoveDrag(p.x,p.y)});
+LC.addEventListener('touchstart',e=>{if(lST!=='m')return;e.preventDefault();const t=e.touches[0];const r=LC.getBoundingClientRect();lStartDrag(t.clientX-r.left,t.clientY-r.top)},{passive:false});
+LC.addEventListener('touchmove',e=>{if(!lDrag)return;e.preventDefault();const t=e.touches[0];const r=LC.getBoundingClientRect();lMoveDrag(t.clientX-r.left,t.clientY-r.top)},{passive:false});
+LC.addEventListener('touchend',()=>lEndDrag());
+LC.addEventListener('touchcancel',()=>lEndDrag());
+
+/* ---- Draw longitudinal ---- */
+function lDr(){
+    const W=LC.width,H=LC.height,c=LX;c.clearRect(0,0,W,H);
+    const my=H*.40,mx=55,dw=W-2*mx;
+    const NP=50,sp=dw/(NP-1);
+    const pos=[];
+    for(let p=0;p<NP;p++){const si=Math.floor(p*(LN-1)/(NP-1));const eq=mx+p*sp;pos.push({x:eq+lU[si],eq:eq,si:si,d:lU[si]})}
+    const NC=15,ci=[];for(let i=0;i<NC;i++)ci.push(Math.floor((i+.5)*NP/NC));
+
+    /* eq line */
+    c.save();c.strokeStyle='#21262d';c.setLineDash([4,7]);c.lineWidth=1;c.beginPath();c.moveTo(mx,my);c.lineTo(W-mx,my);c.stroke();c.restore();
+
+    /* springs */
+    for(let p=0;p<NP-1;p++){
+        const x1=pos[p].x,x2=pos[p+1].x,gap=x2-x1;
+        const coils=6,amp=Math.max(1.5,Math.min(13,13*gap/sp));
+        c.strokeStyle='rgba(140,150,160,.38)';c.lineWidth=1.4;c.beginPath();c.moveTo(x1,my);
+        for(let k=0;k<coils*2;k++){const cx2=x1+(k+.5)*gap/(coils*2),cy=my+(k%2?amp:-amp);c.quadraticCurveTo(cx2,cy,x1+(k+1)*gap/(coils*2),my)}
+        c.stroke();
+    }
+
+    /* equilibrium markers */
+    for(let p=0;p<NP;p++){c.beginPath();c.arc(pos[p].eq,my+65,2,0,Math.PI*2);c.fillStyle='rgba(255,255,255,.13)';c.fill()}
+
+    /* particles */
+    for(let p=0;p<NP;p++){
+        const ic=ci.indexOf(p);
+        if(ic>=0){
+            c.save();c.strokeStyle=COL[ic]+'28';c.lineWidth=1;c.setLineDash([2,5]);c.beginPath();c.moveTo(pos[p].eq,my-22);c.lineTo(pos[p].eq,my+60);c.stroke();c.restore();
+            c.beginPath();c.arc(pos[p].x,my,7.5,0,Math.PI*2);c.fillStyle=COL[ic];c.fill();c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=.8;c.stroke();
+            const si=pos[p].si,vel=lU[si]-lPv[si];
+            if(Math.abs(vel)>.5){
+                const al=Math.min(Math.abs(vel)*2.5,20),ad=vel>0?1:-1;
+                c.strokeStyle=COL[ic];c.lineWidth=2;c.beginPath();c.moveTo(pos[p].x,my-12);c.lineTo(pos[p].x+ad*al,my-12);c.stroke();
+                c.beginPath();c.moveTo(pos[p].x+ad*al,my-12);c.lineTo(pos[p].x+ad*(al-5),my-15);c.lineTo(pos[p].x+ad*(al-5),my-9);c.closePath();c.fillStyle=COL[ic];c.fill();
+            }
+        }else{c.beginPath();c.arc(pos[p].x,my,3.5,0,Math.PI*2);c.fillStyle='#555';c.fill()}
+    }
+
+    /* compression / rarefaction labels */
+    const rgs=[];
+    for(let p=3;p<NP-3;p++){
+        const act=pos[p+2].x-pos[p-2].x,eqd=pos[p+2].eq-pos[p-2].eq,r=act/eqd;
+        if(r<.72)rgs.push({x:(pos[p].x+pos[p].eq)/2,tp:'C',r});
+        else if(r>1.28)rgs.push({x:(pos[p].x+pos[p].eq)/2,tp:'R',r});
+    }
+    const mg=[];
+    for(const rg of rgs){
+        if(mg.length&&Math.abs(rg.x-mg[mg.length-1].x)<75&&rg.tp===mg[mg.length-1].tp){
+            if(rg.tp==='C'?rg.r<mg[mg.length-1].r:rg.r>mg[mg.length-1].r)mg[mg.length-1]=rg;
+        }else mg.push(rg);
+    }
+    c.font='bold 11px sans-serif';c.textAlign='center';
+    for(const rg of mg){
+        const col=rg.tp==='C'?'#ff6b6b':'#4ecdc4',txt=rg.tp==='C'?'Compression':'Rarefaction';
+        const bw=32;
+        c.strokeStyle=col;c.lineWidth=1.5;
+        c.beginPath();c.moveTo(rg.x-bw,my-30);c.lineTo(rg.x-bw,my-36);c.lineTo(rg.x+bw,my-36);c.lineTo(rg.x+bw,my-30);c.stroke();
+        c.fillStyle=col;c.fillText(txt,rg.x,my-43);
+        if(rg.tp==='C'){sa(c,rg.x-bw-9,my-36,1,col);sa(c,rg.x+bw+9,my-36,-1,col)}
+        else{sa(c,rg.x-bw+5,my-36,-1,col);sa(c,rg.x+bw-5,my-36,1,col)}
+    }
+
+    /* piston / oscillator */
+    const pistonX=mx+lU[0];
+    if(lST==='m'){
+        const gp=.5+.35*Math.sin(lGlow);
+        const gr=c.createRadialGradient(pistonX,my,5,pistonX,my,32);
+        gr.addColorStop(0,'rgba(167,139,250,'+(.35*gp)+')');
+        gr.addColorStop(1,'rgba(167,139,250,0)');
+        c.beginPath();c.arc(pistonX,my,32,0,Math.PI*2);c.fillStyle=gr;c.fill();
+
+        c.fillStyle=lDrag?'#c4b5fd':'#a78bfa';c.globalAlpha=.85;c.fillRect(pistonX-5,my-20,10,40);c.globalAlpha=1;
+        c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1.5;c.strokeRect(pistonX-5,my-20,10,40);
+
+        /* drag arrows */
+        if(!lDrag&&lR&&lTm<50||!lR){
+            c.strokeStyle='rgba(167,139,250,.6)';c.lineWidth=1.5;
+            const ay=my;
+            c.beginPath();c.moveTo(pistonX-16,ay);c.lineTo(pistonX-22,ay);c.lineTo(pistonX-17,ay-4);c.moveTo(pistonX-22,ay);c.lineTo(pistonX-17,ay+4);c.stroke();
+            c.beginPath();c.moveTo(pistonX+16,ay);c.lineTo(pistonX+22,ay);c.lineTo(pistonX+17,ay-4);c.moveTo(pistonX+22,ay);c.lineTo(pistonX+17,ay+4);c.stroke();
+        }
+        c.fillStyle='#a78bfa';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('✋ drag ↔',mx,my+85);
+    }else{
+        c.fillStyle='#58a6ff';c.globalAlpha=.7;c.fillRect(pistonX-4,my-18,8,36);c.globalAlpha=1;
+        c.fillStyle='#58a6ff';c.font='10px sans-serif';c.textAlign='center';c.fillText('piston',mx,my+80);
+    }
+
+    /* Manual mode instruction overlay */
+    if(lST==='m'&&!lR){
+        c.fillStyle='rgba(167,139,250,.7)';c.font='bold 14px sans-serif';c.textAlign='center';
+        c.fillText('↔  Click & drag left/right to push the piston',W/2,H-20);
+    }
+
+    /* energy arrows */
+    const ey=my+105;const NEA=10;
+    for(let a=1;a<=NEA;a++){
+        const si=Math.floor(a*LN/(NEA+1));if(si<2||si>LN-3)continue;
+        const sl=(lU[si+1]-lU[si-1])/2,vl=lU[si]-lPv[si],pw=-sl*vl;
+        if(Math.abs(pw)<.25)continue;
+        const ax=mx+si/(LN-1)*dw,len=Math.min(Math.abs(pw)*5,28),dir=pw>0?1:-1;
+        c.strokeStyle='rgba(255,210,50,.8)';c.lineWidth=2.5;c.beginPath();c.moveTo(ax-dir*len/2,ey);c.lineTo(ax+dir*len/2,ey);c.stroke();
+        c.beginPath();c.moveTo(ax+dir*len/2,ey);c.lineTo(ax+dir*len/2-dir*6,ey-4.5);c.lineTo(ax+dir*len/2-dir*6,ey+4.5);c.closePath();c.fillStyle='rgba(255,210,50,.8)';c.fill();
+    }
+    c.fillStyle='rgba(255,210,50,.55)';c.font='11px sans-serif';c.textAlign='center';c.fillText('⚡ Energy Flow Direction',mx+dw/2,ey+17);
+
+    /* labels */
+    c.fillStyle='#484f58';c.font='11px sans-serif';c.textAlign='center';
+    c.fillText('↓ Equilibrium positions',mx+dw/2,my+80);
+    c.fillText('Wave propagation direction  →',mx+dw/2,16);
+    c.fillStyle='#8b949e';c.textAlign='left';c.font='12px sans-serif';
+    const ml2=lST==='p'?'Pulse':lST==='v'?'Continuous':'Manual Drag';
+    c.fillText('Mode: '+ml2+'    t = '+lTm,mx,35);
+}
+
+function sa(c,x,y,d,col){c.fillStyle=col;c.beginPath();c.moveTo(x+d*7,y);c.lineTo(x,y-3.5);c.lineTo(x,y+3.5);c.closePath();c.fill()}
+
+window.addEventListener('resize',()=>{
+    if(document.getElementById('trans').classList.contains('active')){fc(TC);tDr()}
+    if(document.getElementById('long').classList.contains('active')){fc(LC);lDr()}
+});
+</script>
+</body>
+</html>
